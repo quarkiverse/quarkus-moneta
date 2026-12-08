@@ -48,8 +48,8 @@ Quarkus Moneta provides multiple different version streams.
 |------------------|----------------|
 | ~~3.8.x (LTS)~~  | ~~1.x~~        |
 | ~~3.15.x (LTS)~~ | ~~2.x~~        |
-| 3.20.x (LTS)     | 3.x            |
-| 3.27.x (LTS)     | 4.x            |
+| ~~3.20.x (LTS)~~ | ~~3.x~~            |
+| ~~3.27.x (LTS)~~ | ~~4.x~~            |
 | 3.33.x (LTS)     | 5.x            |
 | 3.34.x           | 6.x            |
 
