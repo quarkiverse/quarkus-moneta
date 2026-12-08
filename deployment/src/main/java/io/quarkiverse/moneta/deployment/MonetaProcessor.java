@@ -4,7 +4,9 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.net.URL;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -28,15 +30,15 @@ import org.javamoney.moneta.convert.imf.IMFRateProvider;
 import org.javamoney.moneta.spi.*;
 import org.javamoney.moneta.spi.loader.LoaderService;
 
-import io.quarkiverse.moneta.BuildTimeConfigRecorder;
+import io.quarkiverse.moneta.MonetaProperties;
 import io.quarkiverse.moneta.QuarkusConfigProvider;
 import io.quarkiverse.moneta.convert.ECBCurrentRateProvider;
 import io.quarkiverse.moneta.convert.ECBHistoric90RateProvider;
 import io.quarkiverse.moneta.convert.ECBHistoricRateProvider;
+import io.quarkus.core.Phase;
+import io.quarkus.core.deployment.service.ServiceRegistrar;
 import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
-import io.quarkus.deployment.annotations.ExecutionTime;
-import io.quarkus.deployment.annotations.Record;
 import io.quarkus.deployment.builditem.ExtensionSslNativeSupportBuildItem;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.GeneratedResourceBuildItem;
@@ -139,34 +141,40 @@ class MonetaProcessor {
     }
 
     @BuildStep
-    @Record(ExecutionTime.STATIC_INIT)
-    void configStaticInit(BuildTimeConfigRecorder recorder, MonetaBuildTimeConfig config) {
-        recorder.set("conversion.default-chain", config.conversionDefaultChain());
-        recorder.set("org.javamoney.moneta.Money.defaults.precision", "256");
-        recorder.set("org.javamoney.moneta.Money.defaults.roundingMode", "HALF_EVEN");
+    void configStaticInit(ServiceRegistrar reg, MonetaBuildTimeConfig config) {
+        Map<String, String> properties = new LinkedHashMap<>();
+        properties.put("conversion.default-chain", config.conversionDefaultChain());
+        properties.put("org.javamoney.moneta.Money.defaults.precision", "256");
+        properties.put("org.javamoney.moneta.Money.defaults.roundingMode", "HALF_EVEN");
 
-        recorder.set("ecb.digit.fraction", "6");
-        recorder.set("imf.digit.fraction", "6");
+        properties.put("ecb.digit.fraction", "6");
+        properties.put("imf.digit.fraction", "6");
 
         if (config.conversionEnabled()) {
-            recorder.set("load.IMFRateProvider.type", "SCHEDULED");
-            recorder.set("load.IMFRateProvider.period", "06:00");
+            properties.put("load.IMFRateProvider.type", "SCHEDULED");
+            properties.put("load.IMFRateProvider.period", "06:00");
 
-            recorder.set("load.IMFHistoricRateProvider.type", "LAZY");
+            properties.put("load.IMFHistoricRateProvider.type", "LAZY");
         } else {
-            recorder.set("load.IMFRateProvider.type", "NEVER");
-            recorder.set("load.IMFHistoricRateProvider.type", "NEVER");
+            properties.put("load.IMFRateProvider.type", "NEVER");
+            properties.put("load.IMFHistoricRateProvider.type", "NEVER");
         }
 
-        recorder.set("load.IMFRateProvider.resource", "org/javamoney/moneta/convert/imf/defaults/rms_five.tsv");
-        recorder.set("load.IMFRateProvider.urls",
+        properties.put("load.IMFRateProvider.resource", "org/javamoney/moneta/convert/imf/defaults/rms_five.tsv");
+        properties.put("load.IMFRateProvider.urls",
                 "https://raw.githubusercontent.com/instant-solutions/quarkus-moneta-data/refs/heads/main/imf.tsv");
 
-        recorder.set("load.IMFHistoricRateProvider.resource", "org/javamoney/moneta/convert/imf/defaults/rms_five.tsv");
-        recorder.set("load.IMFHistoricRateProvider.urls",
+        properties.put("load.IMFHistoricRateProvider.resource", "org/javamoney/moneta/convert/imf/defaults/rms_five.tsv");
+        properties.put("load.IMFHistoricRateProvider.urls",
                 "https://raw.githubusercontent.com/instant-solutions/quarkus-moneta-data/refs/heads/main/imf.tsv");
-        recorder.set("load.IMFHistoricRateProvider.startRemote", "false");
-        recorder.set("load.IMFHistoricRateProvider.useragent", "Chrome/51.0.2704.103");
+        properties.put("load.IMFHistoricRateProvider.startRemote", "false");
+        properties.put("load.IMFHistoricRateProvider.useragent", "Chrome/51.0.2704.103");
+
+        // Build-time config cannot be required as a service: capture an immutable copy in the lambda instead.
+        Map<String, String> captured = Map.copyOf(properties);
+        reg.forService("io.quarkiverse.moneta.config")
+                .atPhase(Phase.STATIC_INIT)
+                .onStart(ctx -> MonetaProperties.setAll(captured));
     }
 
     @SafeVarargs
