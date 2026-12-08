@@ -52,6 +52,9 @@ Quarkus Moneta provides multiple different version streams.
 | ~~3.27.x (LTS)~~ | ~~4.x~~            |
 | 3.33.x (LTS)     | 5.x            |
 | 3.34.x           | 6.x            |
+| 4.0.x            | 7.x            |
+
+7.x targets Quarkus 4 and requires JDK 21. If you are still on Quarkus 3, stay on 6.0.x, which is maintained from the `6.x` branch.
 
 ## Contributors ✨
 

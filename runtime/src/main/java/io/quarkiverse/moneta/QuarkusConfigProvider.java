@@ -13,6 +13,6 @@ public class QuarkusConfigProvider implements MonetaryConfigProvider {
 
     @Override
     public Map<String, String> getProperties() {
-        return BuildTimeConfigRecorder.getProperties();
+        return MonetaProperties.getProperties();
     }
 }
